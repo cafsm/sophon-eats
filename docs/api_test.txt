@@ -1,0 +1,157 @@
+### admin login
+{
+  "code": 1,
+  "msg": "登录成功",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6LaF57qn566h55CG5ZGYIiwiaWQiOjEsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoiYWRtaW4iLCJpYXQiOjE3OTU2NTk3MzcsImV4cCI6MTc5NjI2NDUzN30.Um0EPs2_n1hCAgWG6PQv2CN0Btx1l-1uSE9i8CGegp4",
+    "id": 1,
+    "username": "admin",
+    "name": "超级管理员",
+    "role": "ADMIN"
+  }
+}
+
+### admin wrong password
+{
+  "code": 0,
+  "msg": "账号或密码错误",
+  "data": null
+}
+
+### admin disabled
+{
+  "code": 0,
+  "msg": "该账号已被禁用，请联系管理员",
+  "data": null
+}
+
+### admin register
+{
+  "code": 1,
+  "msg": "智子档案建立成功，请登录",
+  "data": null
+}
+
+### admin register duplicate
+{
+  "code": 0,
+  "msg": "该账号已在智子档案中，请更换",
+  "data": null
+}
+
+### admin register mismatch
+{
+  "code": 0,
+  "msg": "两次输入的密码不一致",
+  "data": null
+}
+
+### new admin login
+{
+  "code": 1,
+  "msg": "登录成功",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi5rWL6K-V5omn5bKX6ICFIiwiaWQiOjQsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoic29waG9uX2RlbW8iLCJpYXQiOjE3OTU2NTk3MzcsImV4cCI6MTc5NjI2NDUzN30.Rf-6QJIRqj96q-gBuw1XnYb1s5h-Av9CnX2uEsjh0tQ",
+    "id": 4,
+    "username": "sophon_demo",
+    "name": "测试执岗者",
+    "role": "EMPLOYEE"
+  }
+}
+
+### admin info
+{
+  "code": 1,
+  "msg": "操作成功",
+  "data": {
+    "role": "EMPLOYEE",
+    "phone": "13800002222",
+    "createTime": "2026-11-26 10:22:17",
+    "name": "测试执岗者",
+    "id": 4,
+    "username": "sophon_demo"
+  }
+}
+
+### admin info no token
+{
+  "code": 401,
+  "msg": "登录已失效，请重新登录",
+  "data": null
+}
+
+### user sendCode
+{
+  "code": 1,
+  "msg": "验证码已发送（演示环境固定为 123456）",
+  "data": {
+    "code": "123456"
+  }
+}
+
+### user first login
+{
+  "code": 1,
+  "msg": "欢迎新用户，已自动注册",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MSwidHlwZSI6InVzZXIiLCJpYXQiOjE3OTU2NTk3MzcsImV4cCI6MTc5NjI2NDUzN30.kh-twGLPZ3pqJvXM9wSbxixZ3PK0CLxB-QGHJR0muco",
+    "id": 1,
+    "phone": "13800001111",
+    "name": "智子用户1111",
+    "isNewUser": true
+  }
+}
+
+### user second login
+{
+  "code": 1,
+  "msg": "登录成功",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MSwidHlwZSI6InVzZXIiLCJpYXQiOjE3OTU2NTk3MzcsImV4cCI6MTc5NjI2NDUzN30.kh-twGLPZ3pqJvXM9wSbxixZ3PK0CLxB-QGHJR0muco",
+    "id": 1,
+    "phone": "13800001111",
+    "name": "智子用户1111",
+    "isNewUser": false
+  }
+}
+
+### user wrong code
+{
+  "code": 0,
+  "msg": "验证码不正确",
+  "data": null
+}
+
+### user info
+{
+  "code": 1,
+  "msg": "操作成功",
+  "data": {
+    "id": 1,
+    "phone": "13800001111",
+    "name": "智子用户1111",
+    "avatar": null,
+    "createTime": "2026-11-26 10:22:17"
+  }
+}
+
+### user info no token
+{
+  "code": 401,
+  "msg": "登录已失效，请重新登录",
+  "data": null
+}
+
+### admin token on user info
+{
+  "code": 401,
+  "msg": "登录已失效，请重新登录",
+  "data": null
+}
+
+### user token on admin info
+{
+  "code": 401,
+  "msg": "登录已失效，请重新登录",
+  "data": null
+}

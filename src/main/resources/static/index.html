@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智子外卖 · SOPHON EATS</title>
+    <link rel="stylesheet" href="/assets/css/sophon.css">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+</head>
+<body>
+<div class="bg-layer">
+    <canvas id="starfield"></canvas>
+    <div class="nebula nebula-a"></div>
+    <div class="nebula nebula-b"></div>
+    <div class="sun sun-1"></div>
+    <div class="sun sun-2"></div>
+    <div class="sun sun-3"></div>
+    <div class="horizon"></div>
+    <div class="grid-floor"></div>
+    <div class="vignette"></div>
+</div>
+<div class="scanlines"></div>
+
+<header class="topbar">
+    <div class="brand-mini"><span class="brand-mark"></span> SOPHON EATS</div>
+    <div class="status-line">
+        <span><span class="status-dot"></span>智子在线</span>
+        <span>恒纪元 / STABLE ERA</span>
+        <span>坐标 4.22 LY</span>
+    </div>
+</header>
+
+<main class="page">
+    <section class="portal">
+        <div class="portal-brand"><span class="brand-mark"></span> 三体世界 · 接入网关</div>
+        <h1 class="portal-title">智子<span>外卖</span></h1>
+        <p class="portal-sub">恒纪元 · 全城量子链路已就绪。选择你的接入端，开始身份核验。</p>
+
+        <div class="portal-cards">
+            <a class="portal-card" href="/admin-login.html">
+                <div class="idx">01 / ADMIN</div>
+                <h3>管理端<small>STAFF IDENTITY CHECK</small></h3>
+                <p>员工账号接入智子网络，维护补给单元与航次订单。需要账号 + 密钥双重核验。</p>
+                <span class="go">进入管理端 <i>→</i></span>
+            </a>
+            <a class="portal-card" href="/user-login.html">
+                <div class="idx">02 / USER</div>
+                <h3>用户端<small>QUANTUM LINK ACCESS</small></h3>
+                <p>手机号 + 验证码接入量子链路。首次接入将自动建立你的智子档案。</p>
+                <span class="go">进入用户端 <i>→</i></span>
+            </a>
+        </div>
+
+        <div class="portal-foot">
+            <span>恒纪元 <b id="clock">--:--:--</b></span>
+            <span>三日凌空 / 三体世界</span>
+            <span>量子链路 <b>STABLE</b></span>
+        </div>
+        <p class="quote">“给岁月以文明，而不是给文明以岁月。”<span> —— 刘慈欣《三体》</span></p>
+    </section>
+</main>
+
+<script src="/assets/js/sophon.js"></script>
+<script>
+    Sophon.startClock(document.getElementById('clock'));
+</script>
+</body>
+</html>

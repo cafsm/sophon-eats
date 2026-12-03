@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户端接入 · 智子外卖</title>
+    <link rel="stylesheet" href="/assets/css/sophon.css">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+</head>
+<body>
+<div class="bg-layer">
+    <canvas id="starfield"></canvas>
+    <div class="nebula nebula-a"></div>
+    <div class="nebula nebula-b"></div>
+    <div class="sun sun-1"></div>
+    <div class="sun sun-2"></div>
+    <div class="sun sun-3"></div>
+    <div class="horizon"></div>
+    <div class="grid-floor"></div>
+    <div class="vignette"></div>
+</div>
+<div class="scanlines"></div>
+
+<header class="topbar">
+    <a class="brand-mini" href="/"><span class="brand-mark"></span> SOPHON EATS</a>
+    <div class="status-line">
+        <span><span class="status-dot"></span>智子在线</span>
+        <span>用户端 / USER</span>
+        <span>恒纪元 <b id="clock">--:--:--</b></span>
+    </div>
+</header>
+
+<main class="page">
+    <div class="auth-shell">
+        <section class="visual-side">
+            <div class="orb-wrap">
+                <div class="orbit"><span class="sat"></span></div>
+                <div class="orbit o2"><span class="sat"></span></div>
+                <div class="orb"></div>
+            </div>
+            <div class="eyebrow">Quantum Link / 03</div>
+            <h1 class="display-title">量子<br><span class="accent">链路接入</span></h1>
+            <p class="display-sub">
+                输入手机号，智子会通过<strong>量子纠缠</strong>把验证码投递到你的终端。
+                首次接入的用户，系统将<strong>自动建立智子档案</strong>，无需重复注册。
+            </p>
+            <div class="metric-row">
+                <div class="metric"><span class="k">Entanglement</span><span class="v">SYNCED</span></div>
+                <div class="metric"><span class="k">Coverage</span><span class="v">100%</span></div>
+                <div class="metric"><span class="k">Delivery</span><span class="v">0.1c</span></div>
+            </div>
+            <p class="quote">“给时光以生命，给岁月以文明。”<span> —— 刘慈欣《三体》</span></p>
+        </section>
+
+        <div class="card-frame">
+            <div class="auth-card">
+                <div class="card-head">
+                    <div class="card-kicker">QUANTUM LINK ACCESS</div>
+                    <h2 class="card-title">接入量子链路<small>PHONE + VERIFICATION CODE</small></h2>
+                    <p class="card-desc">手机号是你在三体世界的唯一坐标。验证码通过后，即可进入补给网络。</p>
+                </div>
+
+                <form class="form" id="loginForm" novalidate>
+                    <div class="form-error" id="formError"></div>
+
+                    <div class="field">
+                        <label for="phone">COMM CHANNEL <span class="cn">手机号</span></label>
+                        <div class="input-wrap">
+                            <span class="input-icon">⌁</span>
+                            <input id="phone" name="phone" type="tel" autocomplete="tel"
+                                   placeholder="输入 11 位手机号" maxlength="11">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="code">VERIFY CODE <span class="cn">验证码</span></label>
+                        <div class="input-wrap">
+                            <span class="input-icon">⌘</span>
+                            <input id="code" name="code" type="text" inputmode="numeric"
+                                   placeholder="6 位验证码" maxlength="6">
+                            <button type="button" class="input-action" id="sendBtn">获取验证码</button>
+                        </div>
+                        <div class="field-hint">验证码由服务端随机生成，发送后请查看<b style="color:var(--cyan)">服务端控制台</b>（5 分钟内有效）。</div>
+                    </div>
+
+                    <button class="btn btn-primary" id="submitBtn" type="submit">
+                        <span class="spinner"></span>
+                        <span class="btn-label">接入量子链路</span>
+                    </button>
+                </form>
+
+                <div class="demo-chip">
+                    首次接入将自动建立智子档案；再次接入即为登录。<br>
+                    测试手机号 <b>13800001111</b>，验证码请到服务端控制台查看
+                </div>
+
+                <div class="hr-hud">STAFF ACCESS</div>
+                <div class="link-row">
+                    <a href="/admin-login.html">员工入口 → <strong>管理端身份核验</strong></a>
+                    <a href="/">返回网关</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="/assets/js/sophon.js"></script>
+<script>
+    (function () {
+        var form = document.getElementById('loginForm');
+        var errEl = document.getElementById('formError');
+        var btn = document.getElementById('submitBtn');
+        var phone = document.getElementById('phone');
+        var code = document.getElementById('code');
+        var sendBtn = document.getElementById('sendBtn');
+        var timer = null;
+
+        Sophon.startClock(document.getElementById('clock'));
+
+        sendBtn.addEventListener('click', async function () {
+            Sophon.hideError(errEl);
+            var p = phone.value.trim();
+            if (!/^1[3-9]\d{9}$/.test(p)) {
+                Sophon.showError(errEl, '请输入正确的 11 位手机号');
+                phone.focus();
+                return;
+            }
+            sendBtn.disabled = true;
+            sendBtn.textContent = '发送中…';
+            try {
+                var res = await Sophon.api('/user/sendCode?phone=' + encodeURIComponent(p), {
+                    method: 'POST',
+                    auth: false
+                });
+                code.value = '';
+                Sophon.toast('验证码已发送，请查看服务端控制台', 'ok');
+                var left = 60;
+                sendBtn.textContent = left + 's';
+                timer = setInterval(function () {
+                    left--;
+                    if (left <= 0) {
+                        clearInterval(timer);
+                        sendBtn.disabled = false;
+                        sendBtn.textContent = '重新获取';
+                    } else {
+                        sendBtn.textContent = left + 's';
+                    }
+                }, 1000);
+            } catch (err) {
+                sendBtn.disabled = false;
+                sendBtn.textContent = '获取验证码';
+                Sophon.showError(errEl, err.message);
+            }
+        });
+
+        form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            Sophon.hideError(errEl);
+            var p = phone.value.trim();
+            var c = code.value.trim();
+            if (!/^1[3-9]\d{9}$/.test(p)) { Sophon.showError(errEl, '请输入正确的 11 位手机号'); phone.focus(); return; }
+            if (c.length !== 6) { Sophon.showError(errEl, '请输入 6 位验证码'); code.focus(); return; }
+
+            Sophon.setLoading(btn, true, '正在建立纠缠…');
+            try {
+                var res = await Sophon.api('/user/login', {
+                    method: 'POST',
+                    auth: false,
+                    body: { phone: p, code: c }
+                });
+                Sophon.saveSession('user', res.data);
+                Sophon.toast(res.data.isNewUser ? '欢迎新面壁者，智子档案已自动建立' : '量子链路已接通，欢迎回来', 'ok');
+                setTimeout(function () { location.href = '/user-terminal.html'; }, 620);
+            } catch (err) {
+                Sophon.showError(errEl, err.message);
+            } finally {
+                Sophon.setLoading(btn, false, '接入量子链路');
+            }
+        });
+    })();
+</script>
+</body>
+</html>

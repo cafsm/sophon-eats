@@ -1,0 +1,186 @@
+# 智子外卖 · SOPHON EATS
+
+> 三体世界 · 恒纪元接入网关
+> 注册与登录模块（课程作业版）
+
+本项目在老师提供的《注册与登录功能 · 教学源码》基础上继续开发：
+保留原有的 BCrypt 密码哈希、JWT 双令牌、拦截器 + ThreadLocal 身份传递，
+新增了**管理端自助注册**、**三体主题登录/注册界面**和**登录成功终端页**。
+
+---
+
+## 一、这次实现了什么
+
+| 端 | 功能 | 说明 |
+|---|---|---|
+| 管理端 | 账号密码登录 | `POST /admin/login`，BCrypt 校验，签发管理端 JWT |
+| 管理端 | 自助注册 | `POST /admin/register`，新增接口，注册为 `EMPLOYEE` |
+| 管理端 | 登录状态 | `GET /admin/info`，必须带管理端令牌 |
+| 管理端 | 退出 | `POST /admin/logout`，前端清除本地令牌 |
+| 用户端 | 发送验证码 | `POST /user/sendCode`，6 位随机码，5 分钟有效，只打印到服务端控制台 |
+| 用户端 | 登录 / 自动注册 | `POST /user/login`，首次登录自动写入 `user` 表 |
+| 用户端 | 登录状态 | `GET /user/info`，必须带用户端令牌 |
+
+界面：
+
+- `index.html` 三体世界接入网关
+- `admin-login.html` 管理端「智子身份核验」
+- `admin-register.html` 管理端「建立智子档案」
+- `admin-terminal.html` 管理端登录成功终端
+- `user-login.html` 用户端「量子链路接入」
+- `user-terminal.html` 用户端登录成功终端
+
+设计元素：三日凌空、智子光球、深空星场、HUD 扫描线、青蓝霓虹。
+所有背景与光效均由 CSS / Canvas 绘制，不依赖外部图片或 CDN。
+
+## 界面预览
+
+| 三体世界接入网关 | 管理端「智子身份核验」 |
+|---|---|
+| ![](docs/screenshots/01_portal.png) | ![](docs/screenshots/02_admin_login.png) |
+
+| 用户端「量子链路接入」 | 登录成功终端 |
+|---|---|
+| ![](docs/screenshots/06_user_login.png) | ![](docs/screenshots/08_user_terminal.png) |
+
+---
+
+## 二、5 分钟跑起来
+
+### 1. 建库
+
+确保 MySQL 已启动，然后执行：
+
+```bash
+mysql -uroot -p --default-character-set=utf8mb4 < sql/auth.sql
+```
+
+脚本会创建独立数据库 `sophon_auth`，只包含 `employee` 和 `user` 两张表。
+> 注意：脚本第一行是 `DROP DATABASE IF EXISTS sophon_auth`，重复执行会清空本项目的演示数据。
+
+### 2. 改数据库口令
+
+打开 `src/main/resources/application.yml`，确认这两行：
+
+```yaml
+username: root
+password: "123"
+```
+
+本机 MySQL 的 root 口令是 `123`；如果你的口令不同，改成自己的。
+
+### 3. 启动
+
+> 需要 JDK 17 或以上（推荐 JDK 21）。
+> 如果 IDEA 提示 SDK 不对，在 Project Structure 里把 SDK 换成 JDK 21 即可。
+
+方式一（IDEA）：用 IDEA 打开本目录，运行 `SophonAuthApplication`。
+
+方式二（命令行）：
+
+```bash
+mvn -DskipTests package
+java -jar target/sophon-auth.jar
+```
+
+看到下面这行说明启动成功：
+
+```
+Tomcat started on port 8090 (http)
+```
+
+### 4. 打开界面
+
+浏览器访问：<http://localhost:8090>
+
+---
+
+## 三、演示账号
+
+| 端 | 账号 / 手机号 | 密码 / 验证码 | 说明 |
+|---|---|---|---|
+| 管理端 | `admin` | `123456` | 超级管理员 |
+| 管理端 | `manager` | `123456` | 普通员工 |
+| 管理端 | `disabled` | `123456` | 已停用，用来测试「账号被禁用」 |
+| 用户端 | `13800001111` | 控制台随机码 | 发送验证码后到服务端控制台查看；已在测试中注册过，想演示「首次自动注册」请换一个没用过的手机号（如 `13800002222`） |
+
+管理端自助注册：在登录页点「建立新档案」，填写账号、姓名、手机号、密钥即可。
+注册成功后角色固定为 `EMPLOYEE`，不能在前端伪造成 `ADMIN`。
+
+---
+
+## 四、关键代码
+
+```
+src/main/java/com/sophon/takeout/
+├── common/
+│   ├── JwtUtil.java              双密钥签发/校验（admin-secret / user-secret）
+│   ├── BaseContext.java          ThreadLocal 身份上下文
+│   ├── LoginAttemptGuard.java    登录失败计数与 5 分钟锁定
+│   ├── Result.java               统一响应 {code,msg,data}
+│   └── GlobalExceptionHandler.java
+├── config/WebMvcConfig.java      拦截器注册、BCrypt Bean、CORS
+├── interceptor/
+│   ├── AdminTokenInterceptor.java  管理端令牌校验
+│   └── UserTokenInterceptor.java   用户端令牌校验
+├── controller/
+│   ├── AdminAuthController.java    登录、注册、退出、当前人、改密
+│   ├── EmployeeController.java     管理员新增员工（需令牌）
+│   └── UserAuthController.java     发验证码、登录/自动注册、当前用户
+├── service/
+│   ├── EmployeeService.java        登录四道关卡、注册、改密
+│   └── UserAuthService.java        验证码登录 + 首次自动注册
+├── mapper/                          MyBatis 接口
+├── entity/                          Employee、User
+└── dto/ vo/                         请求参数与返回对象
+```
+
+### 认证链路（一次登录发生了什么）
+
+1. 前端把账号、密码 POST 到 `/admin/login`
+2. `LoginAttemptGuard` 先检查账号是否在锁定期：5 分钟内失败 5 次会锁 5 分钟
+3. `EmployeeService.login()` 依次检查：账号存在 → 密码匹配 → 账号启用；失败会累计次数，成功则清零
+4. `JwtUtil.createAdminToken()` 用管理端密钥签发 JWT
+5. 前端把 token 存进 `localStorage`，之后每个请求带 `token` 头
+6. `AdminTokenInterceptor` 验签，把 id 写进 `BaseContext`
+7. Controller / Service 通过 `BaseContext.getCurrentId()` 取当前用户
+
+### 安全设计
+
+- 密码：BCrypt 加盐哈希，数据库只存 `$2a$10$...` 密文
+- 验证码：6 位 `SecureRandom` 随机生成，5 分钟过期，校验通过后立即删除，不再返回给前端
+- 登录失败：账号不存在与密码错误统一提示「账号或密码错误」，防止账号枚举
+- 失败锁定：同一账号 5 分钟内失败 5 次锁定 5 分钟，锁定期内正确密码也拒绝；登录成功清零
+- 双密钥：管理端令牌不能调用户端接口，用户端令牌不能调管理端接口
+- 唯一索引：`employee.username`、`user.phone` 由数据库兜底，防止并发重复注册
+- ThreadLocal：请求结束在 `afterCompletion` 中 `clear()`，避免线程复用越权
+
+---
+
+## 五、作业说明
+
+- 第二十次作业：在注册登录模块上完成教学源码第五节的**练习 1、2**——验证码改成真随机、管理端登录失败锁定。
+- 验证码现在由服务端随机生成，并打印到控制台代替短信；接入真实短信服务时替换 `UserAuthService.sendCode()` 即可。
+- 本次仍只做**注册 + 登录**，没有继续做菜品、套餐、订单等业务。
+- `/admin/register` 是为了课堂演示开放的自助注册；真实管理系统中，员工账号通常应由管理员开通，或增加邀请码/审批。
+- 作业文档：随作业另行提交，不在本仓库内。
+
+---
+
+## 六、和老师源码的关系
+
+本项目由老师提供的 `注册登录教学源码` 改造而来：
+
+| 改动 | 说明 |
+|---|---|
+| 包名 | `com.shiguang.takeout` → `com.sophon.takeout` |
+| 项目名 | `auth-demo` → `sophon-auth` |
+| 数据库 | `takeout_auth` → `sophon_auth` |
+| 品牌 | 时光外卖 → 智子外卖 · SOPHON EATS |
+| 新增 | `POST /admin/register` 自助注册接口 |
+| 新增 | 6 个三体主题静态页面 + 公共 CSS/JS |
+| 调整 | 用户首次登录自动生成的昵称前缀改为「智子用户」 |
+| 练习 1 | 用户端验证码改为 6 位随机、5 分钟有效、一次性使用，不返回前端 |
+| 练习 2 | 管理端登录失败 5 次锁定 5 分钟，成功后清零 |
+
+原有认证逻辑（BCrypt、JWT 双密钥、拦截器、ThreadLocal、唯一索引）保持不变。

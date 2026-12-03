@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户终端 · 智子外卖</title>
+    <link rel="stylesheet" href="/assets/css/sophon.css">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+</head>
+<body>
+<div class="bg-layer">
+    <canvas id="starfield"></canvas>
+    <div class="nebula nebula-a"></div>
+    <div class="nebula nebula-b"></div>
+    <div class="sun sun-1"></div>
+    <div class="sun sun-2"></div>
+    <div class="sun sun-3"></div>
+    <div class="horizon"></div>
+    <div class="grid-floor"></div>
+    <div class="vignette"></div>
+</div>
+<div class="scanlines"></div>
+
+<header class="topbar">
+    <a class="brand-mini" href="/"><span class="brand-mark"></span> SOPHON EATS</a>
+    <div class="status-line">
+        <span><span class="status-dot"></span>链路已建立</span>
+        <span>用户终端 / USER</span>
+        <span>恒纪元 <b id="clock">--:--:--</b></span>
+    </div>
+</header>
+
+<main class="page">
+    <section class="terminal">
+        <div class="terminal-head">
+            <div>
+                <div class="eyebrow">Link Established / 00</div>
+                <h1>接入成功，<span id="headName">面壁者</span></h1>
+                <div class="sub">SOPHON NETWORK · USER TERMINAL · QUANTUM LINK ACTIVE</div>
+            </div>
+            <div class="ok-badge"><span class="status-dot"></span> QUANTUM LINK ACTIVE</div>
+        </div>
+
+        <div class="terminal-grid">
+            <div class="panel">
+                <div class="panel-title">Sophon Profile / 智子档案</div>
+                <div class="id-row"><span class="k">CALL SIGN</span><span class="v" id="vName">—</span></div>
+                <div class="id-row"><span class="k">COMM</span><span class="v cy" id="vPhone">—</span></div>
+                <div class="id-row"><span class="k">FILE NO.</span><span class="v cy" id="vId">—</span></div>
+                <div class="id-row"><span class="k">CREATED</span><span class="v" id="vCreated">—</span></div>
+                <div class="id-row"><span class="k">AUTH</span><span class="v">手机号 + 量子验证码</span></div>
+                <div class="id-row"><span class="k">STATUS</span><span class="v" style="color:var(--ok)">档案有效 / ACTIVE</span></div>
+                <div class="token-box">
+                    <b>JWT / HS256</b> · 用户端密钥签名<br>
+                    <span id="vToken">—</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="avatar-ring" id="avatar">面</div>
+                <div class="terminal-name" id="sideName">面壁者</div>
+                <div class="terminal-role" id="sideRole">USER / SOPHON EATS</div>
+                <div class="stat-grid">
+                    <div class="stat"><div class="k">LINK</div><div class="v">STABLE</div></div>
+                    <div class="stat"><div class="k">PROFILE</div><div class="v">ACTIVE</div></div>
+                    <div class="stat"><div class="k">DELIVERY</div><div class="v">30<small>min</small></div></div>
+                    <div class="stat"><div class="k">ORDERS</div><div class="v">0</div></div>
+                </div>
+                <div class="terminal-actions">
+                    <button class="btn btn-ghost" id="gateBtn">进入补给站</button>
+                    <button class="btn btn-primary" id="logoutBtn"><span class="btn-label">安全退出</span></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="terminal-foot">
+            <span id="newHint">智子档案 · 量子签名有效</span>
+            <span>TOKEN EXPIRES IN 7 DAYS</span>
+            <span>SOPHON EATS © 恒纪元</span>
+        </div>
+    </section>
+</main>
+
+<script src="/assets/js/sophon.js"></script>
+<script>
+    (function () {
+        Sophon.startClock(document.getElementById('clock'));
+        if (!Sophon.requireAuth('user')) return;
+
+        function shortToken(t) {
+            if (!t) return '—';
+            return t.slice(0, 34) + ' … ' + t.slice(-14);
+        }
+
+        async function load() {
+            try {
+                var res = await Sophon.api('/user/info');
+                var u = res.data;
+                var info = Sophon.getSession('user') || {};
+
+                document.getElementById('headName').textContent = u.name || '面壁者';
+                document.getElementById('vName').textContent = u.name || '—';
+                document.getElementById('vPhone').textContent = u.phone || '—';
+                document.getElementById('vId').textContent = 'SOPHON-U-' + String(u.id).padStart(6, '0');
+                document.getElementById('vCreated').textContent = u.createTime || '—';
+                document.getElementById('vToken').textContent = shortToken(Sophon.getToken('user'));
+
+                document.getElementById('avatar').textContent = (u.name || '面').slice(0, 1);
+                document.getElementById('sideName').textContent = u.name || '面壁者';
+                document.getElementById('sideRole').textContent = 'USER / SOPHON EATS';
+
+                if (info.isNewUser) {
+                    document.getElementById('newHint').textContent = '本次为首次接入 · 智子档案已自动建立';
+                }
+            } catch (err) {
+                Sophon.toast(err.message, 'err');
+            }
+        }
+
+        document.getElementById('gateBtn').addEventListener('click', function () {
+            Sophon.toast('补给站（点菜/购物车/下单）将在下一阶段接入', 'ok');
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', function () {
+            Sophon.clearSession('user');
+            Sophon.toast('已断开量子链路', 'ok');
+            setTimeout(function () { location.replace('/user-login.html'); }, 420);
+        });
+
+        load();
+    })();
+</script>
+</body>
+</html>

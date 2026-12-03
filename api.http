@@ -1,0 +1,184 @@
+####################################################################
+#  智子外卖 · 注册登录接口测试
+#  用法：
+#    1. 启动 SophonAuthApplication（端口 8090）
+#    2. 先点「管理端登录」，把返回的 token 粘到 @adminToken
+#    3. 用户端登录后把 token 粘到 @userToken
+#    4. 逐条点绿色箭头运行
+####################################################################
+
+@host = http://localhost:8090
+@adminToken = 请替换成管理端登录返回的token
+@userToken = 请替换成用户端登录返回的token
+
+
+### 1. 管理端登录 —— 正确
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "123456"
+}
+
+
+### 2. 管理端登录 —— 密码错误
+# 期望：code=0，msg=账号或密码错误
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "wrong"
+}
+
+
+### 3. 管理端登录 —— 账号不存在
+# 期望：msg 同样是「账号或密码错误」（防止账号枚举）
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "notexist",
+  "password": "123456"
+}
+
+
+### 4. 管理端登录 —— 账号被停用
+# 期望：code=0，msg=该账号已被禁用，请联系管理员
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "disabled",
+  "password": "123456"
+}
+
+
+### 5. 管理端自助注册（本次新增）
+# 期望：code=1，msg=智子档案建立成功，请登录
+POST {{host}}/admin/register
+Content-Type: application/json
+
+{
+  "username": "newstaff01",
+  "password": "abc12345",
+  "confirmPassword": "abc12345",
+  "name": "面壁者·新员工",
+  "phone": "13800002222"
+}
+
+
+### 6. 再注册一次同名账号
+# 期望：code=0，msg=该账号已在智子档案中，请更换
+POST {{host}}/admin/register
+Content-Type: application/json
+
+{
+  "username": "newstaff01",
+  "password": "abc12345",
+  "confirmPassword": "abc12345",
+  "name": "面壁者·新员工",
+  "phone": "13800002222"
+}
+
+
+### 7. 两次密码不一致
+# 期望：code=0，msg=两次输入的密码不一致
+POST {{host}}/admin/register
+Content-Type: application/json
+
+{
+  "username": "newstaff02",
+  "password": "abc12345",
+  "confirmPassword": "abc123",
+  "name": "面壁者·新员工",
+  "phone": ""
+}
+
+
+### 8. 查当前登录人 —— 带令牌
+GET {{host}}/admin/info
+token: {{adminToken}}
+
+
+### 9. 查当前登录人 —— 不带令牌
+# 期望：code=401
+GET {{host}}/admin/info
+
+
+### 10. 用户端发送验证码
+# 期望：code=1，msg=验证码已发送，请查看服务端控制台；data=null
+# 真正的 6 位随机验证码打印在 IDEA / 控制台里，5 分钟内有效
+POST {{host}}/user/sendCode?phone=13800001111
+
+
+### 11. 用户端手机号格式错误
+# 期望：code=0，msg=手机号格式不正确
+POST {{host}}/user/sendCode?phone=12345
+
+
+### 12. 用户端首次登录（自动注册）
+# 先运行第 10 条，把控制台打印的 6 位验证码填到 code
+# 期望：code=1，msg=欢迎新用户，已自动注册，isNewUser=true
+POST {{host}}/user/login
+Content-Type: application/json
+
+{
+  "phone": "13800001111",
+  "code": "控制台打印的 6 位验证码"
+}
+
+
+### 13. 用户端再次登录
+# 验证码是一次性的：必须重新运行第 10 条，取新的验证码
+# 期望：code=1，msg=登录成功，isNewUser=false
+POST {{host}}/user/login
+Content-Type: application/json
+
+{
+  "phone": "13800001111",
+  "code": "控制台打印的 6 位验证码"
+}
+
+
+### 14. 用户端验证码错误
+# 期望：code=0，msg=验证码不正确或已过期，请重新获取
+POST {{host}}/user/login
+Content-Type: application/json
+
+{
+  "phone": "13800001111",
+  "code": "000000"
+}
+
+
+### 15. 查当前用户 —— 带用户令牌
+GET {{host}}/user/info
+token: {{userToken}}
+
+
+### 16. 用管理端令牌冒充用户端
+# 期望：code=401（双密钥隔离）
+GET {{host}}/user/info
+token: {{adminToken}}
+
+
+### 17. 用用户端令牌冒充管理端
+# 期望：code=401
+GET {{host}}/admin/info
+token: {{userToken}}
+
+
+### 18. 管理端登录失败锁定（练习 2）
+# 连续运行 5 次（密码故意写错）
+# 前 4 次：msg=账号或密码错误
+# 第 5 次：msg=登录失败次数过多，账号已锁定 5 分钟，请稍后再试
+# 锁定期间即使密码正确也会被拒绝；5 分钟后自动解锁
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "manager",
+  "password": "wrong"
+}

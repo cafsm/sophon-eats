@@ -3,6 +3,7 @@ package com.sophon.takeout.service;
 import com.sophon.takeout.common.BusinessException;
 import com.sophon.takeout.common.JwtUtil;
 import com.sophon.takeout.common.LoginAttemptGuard;
+import com.sophon.takeout.common.Result;
 import com.sophon.takeout.dto.AdminLoginDTO;
 import com.sophon.takeout.dto.AdminRegisterDTO;
 import com.sophon.takeout.dto.PasswordDTO;
@@ -101,11 +102,12 @@ public class EmployeeService {
      *   3. 兜底 —— 数据库唯一索引 uk_employee_username 挡住并发插入
      */
     public void save(Employee employee) {
+        // 必填项为空属于参数问题，返回 400
         if (!StringUtils.hasText(employee.getUsername())) {
-            throw new BusinessException("请输入登录账号");
+            throw new BusinessException(Result.PARAM_ERROR, "请输入登录账号");
         }
         if (!StringUtils.hasText(employee.getName())) {
-            throw new BusinessException("请输入姓名");
+            throw new BusinessException(Result.PARAM_ERROR, "请输入姓名");
         }
         if (employeeMapper.countByUsername(employee.getUsername().trim(), null) > 0) {
             throw new BusinessException("账号已存在，请更换");
@@ -130,8 +132,9 @@ public class EmployeeService {
      * 密码同样先 BCrypt 加盐哈希，再落库。
      */
     public void register(AdminRegisterDTO dto) {
+        // 两次密码不一致属于「填错了」，返回 400
         if (!dto.getPassword().equals(dto.getConfirmPassword())) {
-            throw new BusinessException("两次输入的密码不一致");
+            throw new BusinessException(Result.PARAM_ERROR, "两次输入的密码不一致");
         }
         String username = dto.getUsername().trim();
         if (employeeMapper.countByUsername(username, null) > 0) {
@@ -155,14 +158,16 @@ public class EmployeeService {
      */
     public void changePassword(Long id, PasswordDTO dto) {
         Employee employee = employeeMapper.getById(id);
+        // 查询不到数据（账号已被删除）返回 400
         if (employee == null) {
-            throw new BusinessException("账号不存在");
+            throw new BusinessException(Result.PARAM_ERROR, "账号不存在");
         }
+        // 原密码错误是业务错误，返回 4001；新密码太短是格式问题，返回 400
         if (!passwordEncoder.matches(dto.getOldPassword(), employee.getPassword())) {
             throw new BusinessException("原密码不正确");
         }
         if (dto.getNewPassword().length() < 6) {
-            throw new BusinessException("新密码至少 6 位");
+            throw new BusinessException(Result.PARAM_ERROR, "新密码至少 6 位");
         }
 
         Employee update = new Employee();

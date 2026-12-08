@@ -1,6 +1,7 @@
 package com.sophon.takeout.controller;
 
 import com.sophon.takeout.common.BaseContext;
+import com.sophon.takeout.common.BusinessException;
 import com.sophon.takeout.common.Result;
 import com.sophon.takeout.dto.UserLoginDTO;
 import com.sophon.takeout.entity.User;
@@ -53,6 +54,11 @@ public class UserAuthController {
      */
     @GetMapping("/info")
     public Result<User> info() {
-        return Result.success(userAuthService.getById(BaseContext.getCurrentId()));
+        User user = userAuthService.getById(BaseContext.getCurrentId());
+        // 令牌有效但用户已被删除：查询不到数据，返回 400
+        if (user == null) {
+            throw new BusinessException(Result.PARAM_ERROR, "未找到该用户");
+        }
+        return Result.success(user);
     }
 }

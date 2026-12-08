@@ -2,6 +2,7 @@ package com.sophon.takeout.service;
 
 import com.sophon.takeout.common.BusinessException;
 import com.sophon.takeout.common.JwtUtil;
+import com.sophon.takeout.common.Result;
 import com.sophon.takeout.dto.UserLoginDTO;
 import com.sophon.takeout.entity.User;
 import com.sophon.takeout.mapper.UserMapper;
@@ -62,8 +63,9 @@ public class UserAuthService {
      * （同一手机号 60 秒一次、一天 10 次）。
      */
     public void sendCode(String phone) {
+        // 手机号为空或格式不对属于参数问题，返回 400
         if (phone == null || !phone.matches("^1[3-9]\\d{9}$")) {
-            throw new BusinessException("手机号格式不正确");
+            throw new BusinessException(Result.PARAM_ERROR, "手机号格式不正确");
         }
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         codeStore.put(phone, new CodeEntry(code, System.currentTimeMillis() + CODE_TTL_MS));

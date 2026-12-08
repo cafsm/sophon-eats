@@ -1,6 +1,7 @@
 package com.sophon.takeout.controller;
 
 import com.sophon.takeout.common.BaseContext;
+import com.sophon.takeout.common.BusinessException;
 import com.sophon.takeout.common.Result;
 import com.sophon.takeout.dto.AdminLoginDTO;
 import com.sophon.takeout.dto.AdminRegisterDTO;
@@ -76,6 +77,10 @@ public class AdminAuthController {
     @GetMapping("/info")
     public Result<Map<String, Object>> info() {
         Employee employee = employeeService.getById(BaseContext.getCurrentId());
+        // 令牌有效但账号已被删除：查询不到数据，返回 400
+        if (employee == null) {
+            throw new BusinessException(Result.PARAM_ERROR, "未找到该账号");
+        }
         Map<String, Object> map = new HashMap<>();
         map.put("id", employee.getId());
         map.put("username", employee.getUsername());

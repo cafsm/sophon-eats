@@ -100,7 +100,8 @@
             }
             throw new Error(data.msg || '登录已失效，请重新登录');
         }
-        if (data.code !== 1) {
+        // 统一约定：200 成功，400 参数问题，4001 业务错误，401 未登录
+        if (data.code !== 200) {
             throw new Error(data.msg || '操作失败');
         }
         return data;

@@ -57,6 +57,11 @@ INSERT INTO employee (username, password, name, phone, role, status, create_time
 VALUES ('admin',   '$2a$10$sYWRqiynSNyM.w9EYZMxqOBMDKKLMe6hlm5r.rXtT8XOAyH5okdG.', '超级管理员', '13800000000', 'ADMIN',    1, NOW(), NOW()),
        ('manager', '$2a$10$sYWRqiynSNyM.w9EYZMxqOBMDKKLMe6hlm5r.rXtT8XOAyH5okdG.', '门店店长',   '13800000001', 'EMPLOYEE', 1, NOW(), NOW());
 
+-- 按编号查账号（TASK 01）的演示数据：wangwu 的自增 id 是 3，密码同样是 123456
+-- 这样 /admin/employee/3 就能查到 wangwu
+INSERT INTO employee (username, password, name, phone, role, status, create_time, update_time)
+VALUES ('wangwu', '$2a$10$sYWRqiynSNyM.w9EYZMxqOBMDKKLMe6hlm5r.rXtT8XOAyH5okdG.', '王五', '13800000002', 'EMPLOYEE', 1, NOW(), NOW());
+
 -- 一个被停用的账号，用来测试「密码对了但账号被禁用」这条分支
 INSERT INTO employee (username, password, name, phone, role, status, create_time, update_time)
 VALUES ('disabled', '$2a$10$sYWRqiynSNyM.w9EYZMxqOBMDKKLMe6hlm5r.rXtT8XOAyH5okdG.', '已停用账号', '13800000009', 'EMPLOYEE', 0, NOW(), NOW());

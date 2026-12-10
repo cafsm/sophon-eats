@@ -4,15 +4,17 @@ import com.sophon.takeout.common.Result;
 import com.sophon.takeout.entity.Employee;
 import com.sophon.takeout.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 管理端账号创建接口
+ * 管理端员工账号接口：新增账号 + 按编号查询
  *
- * 这就是管理端的「注册」入口：由已登录的管理员在后台新增一个员工账号。
+ * 新增就是管理端的「注册」入口：由已登录的管理员在后台新增一个员工账号。
  * 和用户端的自助注册不同 —— 管理端不允许自己注册自己，
  * 只能由已有管理员开通，这是权限上的基本要求。
  *
@@ -42,5 +44,22 @@ public class EmployeeController {
     public Result<Void> save(@RequestBody Employee employee) {
         employeeService.save(employee);
         return Result.success("账号创建成功", null);
+    }
+
+    /**
+     * 按编号查账号（TASK 01）
+     *
+     * 前端地址：GET /admin/employee/3
+     *
+     * @PathVariable 的作用：把 URL 里的 {id} 取出来赋给方法参数 id。
+     * 不加它的话，Spring 会以为 id 是 ?id=3 这种查询参数，路径上的 3 就取不到。
+     *
+     * 查不到（比如 /admin/employee/999）时，Service 返回 null，
+     * 这里照样包成「成功 + data=null」，不抛异常，所以不会出现 500。
+     * 密码哈希在 Service 里已经被抹掉，不会随响应泄露。
+     */
+    @GetMapping("/employee/{id}")
+    public Result<Employee> getById(@PathVariable Long id) {
+        return Result.success(employeeService.getById(id));
     }
 }

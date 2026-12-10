@@ -235,3 +235,20 @@ Content-Type: application/json
   "name": "面壁者",
   "phone": ""
 }
+
+
+### 23. 按编号查账号 —— 带令牌（TASK 01 新增）
+# 期望：code=200，data 里有 wangwu（id=3），password 为 null
+GET {{host}}/admin/employee/3
+token: {{adminToken}}
+
+
+### 24. 按编号查账号 —— 编号不存在
+# 期望：code=200，data=null（不是 500）
+GET {{host}}/admin/employee/999
+token: {{adminToken}}
+
+
+### 25. 按编号查账号 —— 不带令牌
+# 期望：code=401
+GET {{host}}/admin/employee/3

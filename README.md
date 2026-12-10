@@ -16,6 +16,7 @@
 | 管理端 | 账号密码登录 | `POST /admin/login`，BCrypt 校验，签发管理端 JWT |
 | 管理端 | 自助注册 | `POST /admin/register`，新增接口，注册为 `EMPLOYEE` |
 | 管理端 | 登录状态 | `GET /admin/info`，必须带管理端令牌 |
+| 管理端 | 按编号查账号 | `GET /admin/employee/{id}`，本次新增，必须带管理端令牌 |
 | 管理端 | 退出 | `POST /admin/logout`，前端清除本地令牌 |
 | 用户端 | 发送验证码 | `POST /user/sendCode`，6 位随机码，5 分钟有效，只打印到服务端控制台 |
 | 用户端 | 登录 / 自动注册 | `POST /user/login`，首次登录自动写入 `user` 表 |
@@ -101,6 +102,7 @@ Tomcat started on port 8090 (http)
 |---|---|---|---|
 | 管理端 | `admin` | `123456` | 超级管理员 |
 | 管理端 | `manager` | `123456` | 普通员工 |
+| 管理端 | `wangwu` | `123456` | 普通员工（id=3，按编号查账号的演示数据） |
 | 管理端 | `disabled` | `123456` | 已停用，用来测试「账号被禁用」 |
 | 用户端 | `13800001111` | 控制台随机码 | 发送验证码后到服务端控制台查看；已在测试中注册过，想演示「首次自动注册」请换一个没用过的手机号（如 `13800002222`） |
 
@@ -125,7 +127,7 @@ src/main/java/com/sophon/takeout/
 │   └── UserTokenInterceptor.java   用户端令牌校验
 ├── controller/
 │   ├── AdminAuthController.java    登录、注册、退出、当前人、改密
-│   ├── EmployeeController.java     管理员新增员工（需令牌）
+│   ├── EmployeeController.java     管理员新增员工、按编号查账号（需令牌）
 │   └── UserAuthController.java     发验证码、登录/自动注册、当前用户
 ├── service/
 │   ├── EmployeeService.java        登录四道关卡、注册、改密
@@ -149,6 +151,29 @@ src/main/java/com/sophon/takeout/
 400 和 4001 的分界：**用户少填/填错格式 → 400；账号和业务规则层面的失败 → 4001。**
 状态码常量定义在 `Result` 里（`SUCCESS` / `PARAM_ERROR` / `UNAUTHORIZED` / `BIZ_ERROR`），
 `BusinessException` 默认抛 4001，需要 400 时用 `new BusinessException(Result.PARAM_ERROR, "...")`。
+
+### 按编号查账号（TASK 01）
+
+课堂任务「补一个按编号查账号的接口」，5 处空这样填：
+
+| 空 | 位置 | 填什么 | 作用 |
+|---|---|---|---|
+| ① | 类上 | `@RestController` | 声明控制器，方法返回值直接转 JSON |
+| ② | 方法上 | `@GetMapping("/employee/{id}")` | 映射 `GET /admin/employee/{id}`（类上已有 `/admin`） |
+| ③ | 参数上 | `@PathVariable` | 把 URL 路径里的 id 绑到参数，而不是 `?id=` |
+| ④ | 返回值里 | `employeeService.getById(id)` | 调业务层查人 |
+| ⑤ | XML 条件里 | `#{id}` | 预编译占位符，参数化查询，防 SQL 注入 |
+
+验收（`api.http` 第 23–25 条）：
+
+| 场景 | 期望 |
+|---|---|
+| `GET /admin/employee/3` 带令牌 | `code=200`，`data.username = wangwu` |
+| `GET /admin/employee/999` 带令牌 | `code=200`，`data=null`（不是 500） |
+| `GET /admin/employee/3` 不带令牌 | `code=401`（拦截器先拦下，Controller 不执行） |
+
+补充：查不到账号时故意返回「成功 + data=null」，与 `/admin/info` 的「查不到 → 400」不同，
+这是按本次任务的验收口径来的；密码哈希在 `EmployeeService.getById()` 里已经抹掉，响应中 `password` 恒为 null。
 
 ### 认证链路（一次登录发生了什么）
 

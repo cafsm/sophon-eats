@@ -15,6 +15,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
+
 /**
  * 管理端账号业务：登录、新增账号、改密码
  */
@@ -91,6 +93,23 @@ public class EmployeeService {
             e.setPassword(null);
         }
         return e;
+    }
+
+    /**
+     * 员工列表：按条件筛，也能全查（TASK 03）
+     *
+     * name / status 都可以为 null：
+     *   null（或 name 是空串/纯空格）表示不按这个条件筛，SQL 里对应的 <if> 不会拼进去。
+     * 返回前逐个把 password 哈希抹掉，避免员工列表把所有人的密码哈希带出去。
+     */
+    public List<Employee> list(String name, Integer status) {
+        // 空串和纯空格都当成「没传」，这样 ?name= 和 ?name=%20 都会退化成全查
+        String keyword = StringUtils.hasText(name) ? name.trim() : null;
+        List<Employee> list = employeeMapper.list(keyword, status);
+        for (Employee e : list) {
+            e.setPassword(null);
+        }
+        return list;
     }
 
     /**

@@ -3,6 +3,8 @@ package com.sophon.takeout.mapper;
 import com.sophon.takeout.entity.Employee;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * 员工账号数据访问
  *
@@ -19,6 +21,9 @@ public interface EmployeeMapper {
 
     /** 按 id 查（拿到令牌后查当前登录人信息） */
     Employee getById(@Param("id") Long id);
+
+    /** 员工列表：name / status 都可为空，为空表示不按这个条件筛（TASK 03） */
+    List<Employee> list(@Param("name") String name, @Param("status") Integer status);
 
     /** 新增账号，注册时把 BCrypt 哈希写进去 */
     int insert(Employee employee);

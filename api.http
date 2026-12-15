@@ -252,3 +252,44 @@ token: {{adminToken}}
 ### 25. 按编号查账号 —— 不带令牌
 # 期望：code=401
 GET {{host}}/admin/employee/3
+
+
+### 26. 员工列表 —— 都不传，查全部（TASK 03 新增）
+# 期望：code=200，data 里是全部员工（初始脚本为 admin、manager、wangwu、disabled），按 id 升序，password 均为 null
+GET {{host}}/admin/employees
+token: {{adminToken}}
+
+
+### 27. 员工列表 —— 只传 name，模糊匹配
+# 期望：code=200，只返回姓名里含「王」的账号（wangwu / 王五）
+GET {{host}}/admin/employees?name=王
+token: {{adminToken}}
+
+
+### 28. 员工列表 —— 只传 status，等值匹配
+# 期望：code=200，只返回 status=0 的停用账号（disabled）
+GET {{host}}/admin/employees?status=0
+token: {{adminToken}}
+
+
+### 29. 员工列表 —— name 和 status 都传，两个条件同时生效
+# 期望：code=200，只返回姓名含「王」且状态为启用的账号（初始数据下是 wangwu）
+GET {{host}}/admin/employees?name=王&status=1
+token: {{adminToken}}
+
+
+### 30. 员工列表 —— 两个条件同时生效但查不到
+# 期望：code=200，data=[]（空数组，不是 null 也不是 500）
+GET {{host}}/admin/employees?name=王&status=0
+token: {{adminToken}}
+
+
+### 31. 员工列表 —— name 传空串，等同不传
+# 期望：code=200，返回全部员工
+GET {{host}}/admin/employees?name=
+token: {{adminToken}}
+
+
+### 32. 员工列表 —— 不带令牌
+# 期望：code=401（拦截器先拦下）
+GET {{host}}/admin/employees

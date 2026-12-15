@@ -9,10 +9,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
- * 管理端员工账号接口：新增账号 + 按编号查询
+ * 管理端员工账号接口：新增账号 + 按编号查询 + 条件列表
  *
  * 新增就是管理端的「注册」入口：由已登录的管理员在后台新增一个员工账号。
  * 和用户端的自助注册不同 —— 管理端不允许自己注册自己，
@@ -61,5 +64,28 @@ public class EmployeeController {
     @GetMapping("/employee/{id}")
     public Result<Employee> getById(@PathVariable Long id) {
         return Result.success(employeeService.getById(id));
+    }
+
+    /**
+     * 员工列表：按条件筛，也能全查（TASK 03）
+     *
+     * 前端地址：
+     *   GET /admin/employees            都不传 → 查全部
+     *   GET /admin/employees?name=王     只传 name → 姓名模糊匹配
+     *   GET /admin/employees?status=0   只传 status → 状态等值匹配
+     *   GET /admin/employees?name=王&status=1  都传 → 两个条件同时生效
+     *
+     * @RequestParam(required = false)：把 URL 里的查询参数 ?name=xxx 绑到方法参数。
+     * required = false 表示「这个参数可以不传」，不传时值是 null；
+     * 如果不写，Spring 会认为 name / status 必填，不传就会报 400 缺少请求参数。
+     *
+     * 注意：它和 @PathVariable 的区别 ——
+     *   @PathVariable 取的是路径里的 /employee/{id}；
+     *   @RequestParam 取的是问号后面的 ?name=xxx&status=1。
+     */
+    @GetMapping("/employees")
+    public Result<List<Employee>> list(@RequestParam(required = false) String name,
+                                       @RequestParam(required = false) Integer status) {
+        return Result.success(employeeService.list(name, status));
     }
 }

@@ -16,7 +16,8 @@
 | 管理端 | 账号密码登录 | `POST /admin/login`，BCrypt 校验，签发管理端 JWT |
 | 管理端 | 自助注册 | `POST /admin/register`，新增接口，注册为 `EMPLOYEE` |
 | 管理端 | 登录状态 | `GET /admin/info`，必须带管理端令牌 |
-| 管理端 | 按编号查账号 | `GET /admin/employee/{id}`，本次新增，必须带管理端令牌 |
+| 管理端 | 按编号查账号 | `GET /admin/employee/{id}`，必须带管理端令牌 |
+| 管理端 | 员工列表（条件查询） | `GET /admin/employees`，`name` 模糊、`status` 等值，两个参数都可选（TASK 03） |
 | 管理端 | 退出 | `POST /admin/logout`，前端清除本地令牌 |
 | 用户端 | 发送验证码 | `POST /user/sendCode`，6 位随机码，5 分钟有效，只打印到服务端控制台 |
 | 用户端 | 登录 / 自动注册 | `POST /user/login`，首次登录自动写入 `user` 表 |
@@ -127,7 +128,7 @@ src/main/java/com/sophon/takeout/
 │   └── UserTokenInterceptor.java   用户端令牌校验
 ├── controller/
 │   ├── AdminAuthController.java    登录、注册、退出、当前人、改密
-│   ├── EmployeeController.java     管理员新增员工、按编号查账号（需令牌）
+│   ├── EmployeeController.java     管理员新增员工、按编号查账号、员工列表（需令牌）
 │   └── UserAuthController.java     发验证码、登录/自动注册、当前用户
 ├── service/
 │   ├── EmployeeService.java        登录四道关卡、注册、改密
@@ -174,6 +175,61 @@ src/main/java/com/sophon/takeout/
 
 补充：查不到账号时故意返回「成功 + data=null」，与 `/admin/info` 的「查不到 → 400」不同，
 这是按本次任务的验收口径来的；密码哈希在 `EmployeeService.getById()` 里已经抹掉，响应中 `password` 恒为 null。
+
+### 员工列表：按条件筛，也能全查（TASK 03）
+
+课堂任务「列表要能按条件筛，也要能全查」：原来的 `where name like ...` 不传姓名就一条也查不出来，
+改成「传了就筛，不传就全查」。接口 `GET /admin/employees`，类上的 `/admin` + 方法上的 `/employees`。
+
+接口签名里两个参数前都加 `@RequestParam(required = false)`：
+
+```java
+@GetMapping("/employees")
+public Result<List<Employee>> list(@RequestParam(required = false) String name,
+                                   @RequestParam(required = false) Integer status) {
+    return Result.success(employeeService.list(name, status));
+}
+```
+
+`@RequestParam` 取的是 URL 问号后面的查询参数（`?name=王&status=1`），和取路径的 `@PathVariable` 不同；
+`required = false` 让参数可以不传，不传时是 null；不写的话 Spring 会当成必填，不传直接报 400。
+
+XML 里 3 个空这样填：
+
+| 空 | 位置 | 填什么 | 作用 |
+|---|---|---|---|
+| ① | `select * from employee` 后面 | `<where>` | 有任意条件成立才输出 `where`，并自动去掉第一个条件前多余的 `and` |
+| ② | 第一个条件前 | `<if test="name != null and name != ''">` | 传了姓名才拼模糊匹配条件 |
+| ③ | 两个 `</if>` 后面 | `</where>` | 关闭 `<where>`，后面接 `order by id` |
+
+```xml
+<select id="list" resultType="com.sophon.takeout.entity.Employee">
+    select * from employee
+    <where>
+        <if test="name != null and name != ''">
+            and name like concat('%', #{name}, '%')
+        </if>
+        <if test="status != null">
+            and status = #{status}
+        </if>
+    </where>
+    order by id
+</select>
+```
+
+四种组合验收（`api.http` 第 26–32 条）：
+
+| 请求 | 期望 |
+|---|---|
+| `GET /admin/employees`（都不传） | 全部员工（初始脚本共 4 条：admin、manager、wangwu、disabled） |
+| `GET /admin/employees?name=王` | 只返回姓名含「王」的账号（初始数据下是 wangwu） |
+| `GET /admin/employees?status=0` | 只返回停用账号（初始数据下是 disabled） |
+| `GET /admin/employees?name=王&status=1` | 两个条件同时生效（初始数据下只返回 wangwu） |
+| `GET /admin/employees?name=王&status=0` | `code=200`，`data=[]` |
+| `GET /admin/employees` 不带令牌 | `code=401` |
+
+补充：返回前 `EmployeeService.list()` 会把每个员工的 `password` 哈希抹成 null，列表不会泄露密码；
+`name` 传空串或纯空格会按「没传」处理；`concat('%', #{name}, '%')` 用预编译占位符，不拼字符串，防 SQL 注入。
 
 ### 认证链路（一次登录发生了什么）
 
@@ -222,5 +278,7 @@ src/main/java/com/sophon/takeout/
 | 调整 | 用户首次登录自动生成的昵称前缀改为「智子用户」 |
 | 练习 1 | 用户端验证码改为 6 位随机、5 分钟有效、一次性使用，不返回前端 |
 | 练习 2 | 管理端登录失败 5 次锁定 5 分钟，成功后清零 |
+| TASK 01 | 新增 `GET /admin/employee/{id}` 按编号查账号（`@PathVariable`） |
+| TASK 03 | 新增 `GET /admin/employees` 员工列表明细条件查询（`@RequestParam(required = false)` + `<where>`/`<if>`） |
 
 原有认证逻辑（BCrypt、JWT 双密钥、拦截器、ThreadLocal、唯一索引）保持不变。

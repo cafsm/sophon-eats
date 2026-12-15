@@ -17,6 +17,27 @@
     </select>
 
     <!--
+      员工列表：按条件筛，也能全查（TASK 03）
+      <where> 的作用：只有里面至少一个 <if> 成立时才输出 where 关键字，
+      并且会自动去掉第一个条件前面多余的 and ——
+      这样「都不传」时 SQL 是 select * from employee order by id，不会多出一个空的 where；
+      「只传 status」时也不会留下「where and status = ?」这种错误语法。
+      concat('%', #{name}, '%') 用 #{ } 预编译占位，不拼字符串，防 SQL 注入。
+    -->
+    <select id="list" resultType="com.sophon.takeout.entity.Employee">
+        select * from employee
+        <where>
+            <if test="name != null and name != ''">
+                and name like concat('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                and status = #{status}
+            </if>
+        </where>
+        order by id
+    </select>
+
+    <!--
       新增账号。
       useGeneratedKeys="true" keyProperty="id"：插入后把自增主键回填到 employee.id，
       这样 service 里紧接着就能拿到新账号的 id。

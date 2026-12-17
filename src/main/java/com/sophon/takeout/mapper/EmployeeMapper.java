@@ -31,6 +31,9 @@ public interface EmployeeMapper {
     /** 动态更新，只更新传了值的字段（改密码时只传 id + password） */
     int update(Employee employee);
 
+    /** 批量停用：把 ids 里状态为启用的账号统一改成 status=0，返回实际停用条数（TASK 04） */
+    int batchDisable(@Param("ids") List<Long> ids);
+
     /** 统计同名账号数量，用于注册时的账号查重 */
     int countByUsername(@Param("username") String username, @Param("excludeId") Long excludeId);
 }

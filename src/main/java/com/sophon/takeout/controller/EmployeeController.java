@@ -1,6 +1,8 @@
 package com.sophon.takeout.controller;
 
+import com.sophon.takeout.common.BaseContext;
 import com.sophon.takeout.common.Result;
+import com.sophon.takeout.dto.EmployeeDisableDTO;
 import com.sophon.takeout.entity.Employee;
 import com.sophon.takeout.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
@@ -87,5 +89,25 @@ public class EmployeeController {
     public Result<List<Employee>> list(@RequestParam(required = false) String name,
                                        @RequestParam(required = false) Integer status) {
         return Result.success(employeeService.list(name, status));
+    }
+
+    /**
+     * 批量停用员工账号（TASK 04）
+     *
+     * 前端地址：POST /admin/employees/disable
+     * 请求体：  {"ids": [1, 2, 3]}
+     *
+     * @RequestBody：把请求体里的 JSON 转成 EmployeeDisableDTO 对象；
+     *   和 @RequestParam（取问号后面的查询参数）、@PathVariable（取路径里的变量）都不同。
+     *
+     * BaseContext.getCurrentId()：当前登录管理员自己的 id（拦截器验完令牌后放进来的），
+     *   传给 Service 用来挡住「把自己也停掉」这种误操作。
+     *
+     * 返回：data 是实际被停用的账号数量（已经是停用状态的不重复计数）。
+     */
+    @PostMapping("/employees/disable")
+    public Result<Integer> batchDisable(@RequestBody EmployeeDisableDTO dto) {
+        int count = employeeService.batchDisable(dto.getIds(), BaseContext.getCurrentId());
+        return Result.success("已停用 " + count + " 个账号", count);
     }
 }

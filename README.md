@@ -18,6 +18,7 @@
 | 管理端 | 登录状态 | `GET /admin/info`，必须带管理端令牌 |
 | 管理端 | 按编号查账号 | `GET /admin/employee/{id}`，必须带管理端令牌 |
 | 管理端 | 员工列表（条件查询） | `GET /admin/employees`，`name` 模糊、`status` 等值，两个参数都可选（TASK 03） |
+| 管理端 | 批量停用员工账号 | `POST /admin/employees/disable`，请求体 `{"ids":[2,3]}`，返回实际停用条数（TASK 04） |
 | 管理端 | 退出 | `POST /admin/logout`，前端清除本地令牌 |
 | 用户端 | 发送验证码 | `POST /user/sendCode`，6 位随机码，5 分钟有效，只打印到服务端控制台 |
 | 用户端 | 登录 / 自动注册 | `POST /user/login`，首次登录自动写入 `user` 表 |
@@ -128,7 +129,7 @@ src/main/java/com/sophon/takeout/
 │   └── UserTokenInterceptor.java   用户端令牌校验
 ├── controller/
 │   ├── AdminAuthController.java    登录、注册、退出、当前人、改密
-│   ├── EmployeeController.java     管理员新增员工、按编号查账号、员工列表（需令牌）
+│   ├── EmployeeController.java     管理员新增员工、按编号查账号、员工列表、批量停用（需令牌）
 │   └── UserAuthController.java     发验证码、登录/自动注册、当前用户
 ├── service/
 │   ├── EmployeeService.java        登录四道关卡、注册、改密
@@ -231,6 +232,57 @@ XML 里 3 个空这样填：
 补充：返回前 `EmployeeService.list()` 会把每个员工的 `password` 哈希抹成 null，列表不会泄露密码；
 `name` 传空串或纯空格会按「没传」处理；`concat('%', #{name}, '%')` 用预编译占位符，不拼字符串，防 SQL 注入。
 
+### 批量停用员工账号（TASK 04）
+
+课堂任务「做一个批量停用的接口」：一次请求把多个账号的 `status` 改成 `0`（停用）。
+接口 `POST /admin/employees/disable`，请求体 `{"ids": [2, 3]}`，返回 `data` = 实际停用的账号数量。
+
+Controller 里用 `@RequestBody` 把 JSON 转成 `EmployeeDisableDTO`（`ids` 字段是 `List<Long>`），
+再用 `BaseContext.getCurrentId()` 拿到当前登录管理员自己的 id 传给 Service：
+
+```java
+@PostMapping("/employees/disable")
+public Result<Integer> batchDisable(@RequestBody EmployeeDisableDTO dto) {
+    int count = employeeService.batchDisable(dto.getIds(), BaseContext.getCurrentId());
+    return Result.success("已停用 " + count + " 个账号", count);
+}
+```
+
+XML 里用 `<foreach>` 把 id 列表展开成 `in (?, ?, ?)`，每个值仍是预编译占位符：
+
+```xml
+<update id="batchDisable">
+    update employee
+    set status = 0, update_time = now()
+    where id in
+    <foreach collection="ids" item="id" open="(" separator="," close=")">
+        #{id}
+    </foreach>
+    and status &lt;&gt; 0
+</update>
+```
+
+三条规则：
+
+1. `ids` 为空（没传字段、空数组、含 null）→ `code=400`「请选择要停用的账号」。
+2. `ids` 里包含当前登录的管理员自己 → `code=4001`「不能停用当前登录账号」，**整批不执行**，防止把自己锁在门外。
+3. `and status <> 0` + Service 里去重：已经是停用的账号不重复计数，重复传同一个 id 也只算一次；
+   返回的 `data` 是实际从启用变为停用的条数，查不到的 id 自动忽略。
+
+验收（`api.http` 第 33–40 条）：
+
+| 请求 | 期望 |
+|---|---|
+| 带令牌 `{"ids":[2,3]}`（manager、wangwu） | `code=200`，`data=2`，两账号 `status=0`，随后登录返回 4001「该账号已被禁用」 |
+| 再次 `{"ids":[2,3]}` | `code=200`，`data=0`（不重复计数） |
+| `{"ids":[1]}`（当前登录的 admin） | `code=4001`「不能停用当前登录账号」 |
+| `{"ids":[1,4]}`（自己 + 别人） | `code=4001`，整批不执行，id=4 仍为启用 |
+| `{"ids":[]}` 或 `{}` | `code=400`「请选择要停用的账号」 |
+| `{"ids":[null]}` | `code=400`「账号编号不能为空」 |
+| 不带令牌 | `code=401` |
+
+补充：测试完想恢复演示数据，执行 `UPDATE employee SET status = 1 WHERE id IN (2, 3);` 即可。
+
 ### 认证链路（一次登录发生了什么）
 
 1. 前端把账号、密码 POST 到 `/admin/login`
@@ -280,5 +332,6 @@ XML 里 3 个空这样填：
 | 练习 2 | 管理端登录失败 5 次锁定 5 分钟，成功后清零 |
 | TASK 01 | 新增 `GET /admin/employee/{id}` 按编号查账号（`@PathVariable`） |
 | TASK 03 | 新增 `GET /admin/employees` 员工列表明细条件查询（`@RequestParam(required = false)` + `<where>`/`<if>`） |
+| TASK 04 | 新增 `POST /admin/employees/disable` 批量停用接口（`@RequestBody` + `<foreach>`，不能停用自己） |
 
 原有认证逻辑（BCrypt、JWT 双密钥、拦截器、ThreadLocal、唯一索引）保持不变。

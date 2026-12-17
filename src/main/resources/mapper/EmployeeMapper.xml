@@ -64,6 +64,23 @@
         where id = #{id}
     </update>
 
+    <!--
+      批量停用（TASK 04）
+      <foreach> 把 List 里的 id 展开成 (?, ?, ?)，每个 ? 仍然是预编译占位符，防 SQL 注入。
+      and status &lt;&gt; 0：只更新当前处于启用状态的账号（XML 里小于号要写成 &lt;，
+      <> 写成 &lt;&gt;），这样返回的受影响行数就是「实际被停用」的条数，
+      对已经停用的账号重复调用不会重复计数。
+    -->
+    <update id="batchDisable">
+        update employee
+        set status = 0, update_time = now()
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        and status &lt;&gt; 0
+    </update>
+
     <!-- 账号查重：excludeId 用于「修改时排除自己」 -->
     <select id="countByUsername" resultType="int">
         select count(*) from employee

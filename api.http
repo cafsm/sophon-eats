@@ -293,3 +293,91 @@ token: {{adminToken}}
 ### 32. 员工列表 —— 不带令牌
 # 期望：code=401（拦截器先拦下）
 GET {{host}}/admin/employees
+
+
+### 33. 批量停用 —— 带令牌，停用 manager(id=2) 和 wangwu(id=3)（TASK 04 新增）
+# 期望：code=200，msg=已停用 2 个账号，data=2
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "ids": [2, 3]
+}
+
+
+### 34. 批量停用 —— 再次停用同一批（已处于停用状态）
+# 期望：code=200，msg=已停用 0 个账号，data=0（已停用的不重复计数）
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "ids": [2, 3]
+}
+
+
+### 35. 批量停用 —— 停用自己（当前登录的 admin 是 id=1）
+# 期望：code=4001，msg=不能停用当前登录账号
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "ids": [1]
+}
+
+
+### 36. 批量停用 —— 把自己和别人一起传
+# 期望：code=4001，msg=不能停用当前登录账号（整批不执行，别人也不会被停用）
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "ids": [1, 4]
+}
+
+
+### 37. 批量停用 —— ids 是空数组
+# 期望：code=400，msg=请选择要停用的账号
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "ids": []
+}
+
+
+### 38. 批量停用 —— 请求体不带 ids 字段
+# 期望：code=400，msg=请选择要停用的账号
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+{}
+
+
+### 39. 批量停用 —— 停用后再登录（配合第 33 条）
+# 期望：code=4001，msg=该账号已被禁用，请联系管理员
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "manager",
+  "password": "123456"
+}
+
+
+### 40. 批量停用 —— 不带令牌
+# 期望：code=401（拦截器先拦下）
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+
+{
+  "ids": [2]
+}
+
+# 提示：第 33 条会把 manager、wangwu 改成停用，想恢复演示数据可执行
+#   UPDATE employee SET status = 1 WHERE id IN (2, 3);

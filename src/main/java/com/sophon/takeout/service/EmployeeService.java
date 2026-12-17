@@ -113,6 +113,29 @@ public class EmployeeService {
     }
 
     /**
+     * 批量停用员工账号（TASK 04）
+     *
+     * 规则：
+     *   1. ids 不能为空 —— 属于参数问题，返回 400
+     *   2. 当前登录的管理员不能出现在 ids 里 —— 否则返回 4001，整批不执行
+     *   3. 去重后交给一条 update ... where id in (...) 完成，返回实际停用的条数
+     */
+    public int batchDisable(List<Long> ids, Long currentId) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(Result.PARAM_ERROR, "请选择要停用的账号");
+        }
+        if (ids.contains(null)) {
+            throw new BusinessException(Result.PARAM_ERROR, "账号编号不能为空");
+        }
+        // 去重：前端重复传了同一个 id 也只算一次
+        List<Long> distinctIds = ids.stream().distinct().toList();
+        if (currentId != null && distinctIds.contains(currentId)) {
+            throw new BusinessException("不能停用当前登录账号");
+        }
+        return employeeMapper.batchDisable(distinctIds);
+    }
+
+    /**
      * 新增账号（管理端的「注册」）
      *
      * 三个关键动作：

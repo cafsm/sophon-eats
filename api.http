@@ -295,7 +295,31 @@ token: {{adminToken}}
 GET {{host}}/admin/employees
 
 
-### 33. 批量停用 —— 带令牌，停用 manager(id=2) 和 wangwu(id=3)（TASK 04 新增）
+### 33.1. 整批拒绝前 —— 确认 manager 处于启用状态
+# 在本地演示环境中，按 33.1 → 33.2 → 33.3 → 34 的顺序执行。
+# 期望：code=200，data.status=1；若已停用，先恢复演示数据再继续。
+GET {{host}}/admin/employee/2
+token: {{adminToken}}
+
+
+### 33.2. 批量停用 —— 把自己和仍启用的 manager 一起传
+# 期望：code=4001，msg=不能停用当前登录账号（整批不执行，别人也不会被停用）
+POST {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "ids": [1, 2]
+}
+
+
+### 33.3. 整批拒绝后 —— 确认 manager 仍处于启用状态
+# 期望：code=200，data.status 仍为 1。检查完再执行第 34 条。
+GET {{host}}/admin/employee/2
+token: {{adminToken}}
+
+
+### 34. 批量停用 —— 带令牌，停用 manager(id=2) 和 wangwu(id=3)（TASK 04 新增）
 # 期望：code=200，msg=已停用 2 个账号，data=2
 POST {{host}}/admin/employees/disable
 Content-Type: application/json
@@ -306,7 +330,7 @@ token: {{adminToken}}
 }
 
 
-### 34. 批量停用 —— 再次停用同一批（已处于停用状态）
+### 35. 批量停用 —— 再次停用同一批（已处于停用状态）
 # 期望：code=200，msg=已停用 0 个账号，data=0（已停用的不重复计数）
 POST {{host}}/admin/employees/disable
 Content-Type: application/json
@@ -317,7 +341,7 @@ token: {{adminToken}}
 }
 
 
-### 35. 批量停用 —— 停用自己（当前登录的 admin 是 id=1）
+### 36. 批量停用 —— 停用自己（当前登录的 admin 是 id=1）
 # 期望：code=4001，msg=不能停用当前登录账号
 POST {{host}}/admin/employees/disable
 Content-Type: application/json
@@ -325,17 +349,6 @@ token: {{adminToken}}
 
 {
   "ids": [1]
-}
-
-
-### 36. 批量停用 —— 把自己和别人一起传
-# 期望：code=4001，msg=不能停用当前登录账号（整批不执行，别人也不会被停用）
-POST {{host}}/admin/employees/disable
-Content-Type: application/json
-token: {{adminToken}}
-
-{
-  "ids": [1, 4]
 }
 
 
@@ -359,7 +372,7 @@ token: {{adminToken}}
 {}
 
 
-### 39. 批量停用 —— 停用后再登录（配合第 33 条）
+### 39. 批量停用 —— 停用后再登录（配合第 34 条）
 # 期望：code=4001，msg=该账号已被禁用，请联系管理员
 POST {{host}}/admin/login
 Content-Type: application/json
@@ -379,5 +392,5 @@ Content-Type: application/json
   "ids": [2]
 }
 
-# 提示：第 33 条会把 manager、wangwu 改成停用，想恢复演示数据可执行
+# 提示：第 34 条会把 manager、wangwu 改成停用，想恢复演示数据可执行
 #   UPDATE employee SET status = 1 WHERE id IN (2, 3);
